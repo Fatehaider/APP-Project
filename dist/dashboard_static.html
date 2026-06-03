@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dev-Stats Dashboard</title>
+  <style>
+    /* Reset basic layout styles for consistent rendering across browsers */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root{
+      --bg: #f6f7fb; --card:#ffffff; --muted:#6b6b72; --accent:#5a4bf0; --success:#0f6e56; --glass: rgba(90,75,240,0.08);
+      --radius:14px; --gap:12px; --shadow: 0 6px 18px rgba(20,20,30,0.06);
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --bg:#0f1113; --card:#121316; --muted:#9b9b9f; --glass: rgba(90,75,240,0.06); }
+    }
+    /* Full-page layout and base typography */
+    html,body{height:100%;}
+    body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial; background:var(--bg); color:#111; padding:20px;}
+    .wrap{max-width:1100px;margin:0 auto;}
+    header.top{display:flex;align-items:center;gap:16px;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#2bb67b);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;box-shadow:var(--shadow)}
+    .title{font-size:18px;font-weight:600}
+    .controls{display:flex;gap:10px;align-items:center}
+    form.search{display:flex;gap:10px;background:var(--card);padding:10px;border-radius:10px;box-shadow:var(--shadow);align-items:center}
+    .search input{border:0;outline:none;padding:10px 12px;font-size:14px;background:transparent;width:320px}
+    .btn{padding:9px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+    .btn.primary{background:var(--accent);color:#fff}
+    .btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06)}
+    main.grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    @media(max-width:920px){main.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);padding:16px;border-radius:var(--radius);box-shadow:var(--shadow)}
+    .profile{display:flex;gap:14px;align-items:center}
+    .avatar{width:72px;height:72px;border-radius:12px;overflow:hidden;background:var(--glass);display:flex;align-items:center;justify-content:center}
+    .avatar img{width:100%;height:100%;object-fit:cover}
+    .meta{flex:1}
+    .meta h2{font-size:18px;margin-bottom:4px}
+    .meta p{color:var(--muted);font-size:13px;margin-bottom:6px}
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+    .metric{background:linear-gradient(180deg, rgba(0,0,0,0.01), transparent);padding:10px;border-radius:10px;text-align:center}
+    .metric .label{font-size:12px;color:var(--muted)}
+    .metric .val{font-size:18px;font-weight:700}
+    .section-title{font-size:12px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+    .lang-list{display:flex;flex-direction:column;gap:8px}
+    .bar{display:flex;align-items:center;gap:10px}
+    .bar .label{width:110px;font-size:13px;color:var(--muted)}
+    .bar .track{flex:1;height:10px;background:linear-gradient(90deg,rgba(0,0,0,0.03),transparent);border-radius:999px;overflow:hidden}
+    .bar .fill{height:100%;border-radius:999px}
+    .repos .repo{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px}
+    .repos .repo + .repo{margin-top:8px}
+    .repos .left{max-width:70%}
+    .muted{color:var(--muted);font-size:13px}
+    /* Saved profiles drawer styles */
+    .drawer{position:fixed;right:18px;top:80px;width:320px;max-height:70vh;overflow:auto;padding:12px;border-radius:12px;background:var(--card);box-shadow:0 20px 40px rgba(20,20,30,0.12);transform:translateX(110%);transition:transform .28s ease}
+    .drawer.open{transform:translateX(0)}
+    .drawer .close{float:right;border:0;background:transparent;font-size:18px;cursor:pointer}
+    /* Loading spinner overlay */
+    .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,10,12,0.18);backdrop-filter:blur(4px);visibility:hidden;opacity:0;transition:opacity .18s, visibility .18s}
+    .overlay.show{visibility:visible;opacity:1}
+    .spinner{width:72px;height:72px;border-radius:50%;border:8px solid rgba(255,255,255,0.08);border-top-color:var(--accent);animation:spin 1s linear infinite;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent)}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="logo">DS</div>
+        <div>
+          <div class="title">Dev-Stats</div>
+          <div class="muted" style="font-size:12px">GitHub user analysis</div>
+        </div>
+      </div>
+      <div class="controls">
+        <form method="POST" action="/" class="search" onsubmit="showSpinner()">
+          <input aria-label="GitHub username" name="username" placeholder="Enter GitHub username" value="octocat" required>
+          <button class="btn primary" type="submit">Analyze</button>
+        </form>
+        <button class="btn ghost" type="button" onclick="toggleDrawer()">Saved</button>
+      </div>
+    </header>
+
+    
+
+    <main class="grid">
+      <section>
+        
+        <div class="card">
+          <div class="profile">
+            <div class="avatar"><img src="https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png" alt="octocat"></div>
+            <div class="meta">
+              <h2>The Octocat</h2>
+              <p>A friendly GitHub mascot</p>
+              <div style="display:flex;gap:8px;align-items:center">
+                <a href="https://github.com/octocat" target="_blank" class="muted">View on GitHub →</a>
+                <form method="POST" action="/save" style="display:inline;">
+                  <input type="hidden" name="username" value="octocat">
+                  <button class="btn" style="background:var(--glass);border-radius:10px;padding:8px 10px;margin-left:8px">Save</button>
+                </form>
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div class="badge" style="background:#EAF8F1;color:var(--success);padding:6px 10px;border-radius:999px">Active</div>
+            </div>
+          </div>
+          <div class="metrics" style="margin-top:14px">
+            <div class="metric"><div class="label">Repos</div><div class="val">12</div></div>
+            <div class="metric"><div class="label">Followers</div><div class="val">234</div></div>
+            <div class="metric"><div class="label">Stars</div><div class="val">128</div></div>
+            <div class="metric"><div class="label">Forks</div><div class="val">27</div></div>
+          </div>
+        </div>
+
+        <div style="height:16px"></div>
+
+        <div class="card">
+          <div class="section-title">Language breakdown</div>
+          <div id="lang-bars" class="lang-list"></div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        
+        <div class="card repos">
+          <div class="section-title">Top repositories</div>
+          <div>
+            
+            
+              <a class="repo" href="https://github.com/octocat/hello-world" target="_blank" style="display:block;text-decoration:none;color:inherit">
+                <div class="left">
+                  <div style="font-weight:600">hello-world</div>
+                  <div class="muted" style="margin-top:4px">Example repo</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+                  <div style="display:flex;gap:8px;align-items:center">
+                    <div class="badge" style="background:#F1EFE8;color:#5f5e5a">Python</div>
+                    <div class="muted">★ 42</div>
+                    <div class="muted">⑂ 5</div>
+                  </div>
+                </div>
+              </a>
+            
+              <a class="repo" href="https://github.com/octocat/webapp" target="_blank" style="display:block;text-decoration:none;color:inherit">
+                <div class="left">
+                  <div style="font-weight:600">webapp</div>
+                  <div class="muted" style="margin-top:4px">A small web app</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+                  <div style="display:flex;gap:8px;align-items:center">
+                    <div class="badge" style="background:#F1EFE8;color:#5f5e5a">JavaScript</div>
+                    <div class="muted">★ 30</div>
+                    <div class="muted">⑂ 8</div>
+                  </div>
+                </div>
+              </a>
+            
+          </div>
+        </div>
+        
+        
+      </section>
+
+      <aside>
+        <div class="card">
+          <div class="section-title">Language share</div>
+          <svg id="donut" width="220" height="220" viewBox="0 0 160 160" style="display:block;margin:0 auto 12px"></svg>
+          <div id="legend" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="drawer" class="drawer" aria-hidden="true">
+    <button class="close" onclick="toggleDrawer()">✕</button>
+    <h3 style="margin-top:6px">Saved Profiles</h3>
+    <div style="margin-top:8px">
+      
+        
+          <form method="POST" action="/" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">
+            <input type="hidden" name="username" value="octocat">
+            <button class="btn ghost" type="submit" style="flex:1;text-align:left;padding:10px;border-radius:8px">octocat <span class="muted" style="float:right">234 followers</span></button>
+          </form>
+        
+          <form method="POST" action="/" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">
+            <input type="hidden" name="username" value="alice">
+            <button class="btn ghost" type="submit" style="flex:1;text-align:left;padding:10px;border-radius:8px">alice <span class="muted" style="float:right">56 followers</span></button>
+          </form>
+        
+      
+    </div>
+  </div>
+
+  <div id="overlay" class="overlay"><div class="spinner" role="status" aria-label="Loading"></div></div>
+
+  <script>
+    // Small helpers to show or hide the loading overlay
+    function showSpinner(){ document.getElementById('overlay').classList.add('show'); }
+    function hideSpinner(){ document.getElementById('overlay').classList.remove('show'); }
+    // Toggle the saved-profiles drawer open/closed
+    function toggleDrawer(){ const d=document.getElementById('drawer'); d.classList.toggle('open'); d.setAttribute('aria-hidden', !d.classList.contains('open')); }
+
+    // Render language bars and donut chart from the language data
+    const colors = ['#5a4bf0','#0f6e56','#ff7a59','#185fa5','#f0b429','#9b5de5','#3b82f6','#a32d2d'];
+    const l_dict = {"HTML": 12.5, "JavaScript": 32.1, "Other": 7.1, "Python": 48.3};
+    if (l_dict && Object.keys(l_dict).length){
+      const p = Object.entries(l_dict).sort((a,b)=>b[1]-a[1]);
+      const bars = p.map(([lng,pct],i)=>{
+        const c = colors[i%colors.length];
+        return `<div class="bar"><div class="label" title="${lng}">${lng}</div><div class="track"><div class="fill" style="width:${pct}%;background:${c}"></div></div><div class="label" style="width:48px;text-align:right">${Math.round(pct)}%</div></div>`;
+      }).join('');
+      document.getElementById('lang-bars').innerHTML = bars;
+
+      // donut
+      const cx=80, cy=80, r=58, sw=22; const circ = 2*Math.PI*r; let off=0; let svg='';
+      p.forEach(([lng,pct],i)=>{ const frac=pct/100; const dash=frac*circ; const dashoff = (-(off)*circ + circ/4).toFixed(2); svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${colors[i%colors.length]}" stroke-width="${sw}" stroke-dasharray="${dash.toFixed(2)} ${(circ-dash).toFixed(2)}" stroke-dashoffset="${dashoff}" transform="rotate(-90 ${cx} ${cy})"/>`; off+=frac; });
+      document.getElementById('donut').innerHTML = svg;
+      document.getElementById('legend').innerHTML = p.slice(0,6).map(([lng,pct],i)=>`<div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:6px;background:${colors[i%colors.length]}"></span><span class="muted">${lng} ${Math.round(pct)}%</span></div>`).join('');
+    }
+
+    // hide spinner after page loads
+    window.addEventListener('load',()=>hideSpinner());
+  </script>
+</body>
+</html>
